@@ -16,6 +16,25 @@ final class ToolsTests: XCTestCase {
 		XCTAssertEqual(formatter.string(from: CLongLong.max), "9.2 E")
 	}
 	
+	func testFriendlyNumberFormatterRoundsToNextUnit() {
+		// Rounding used to produce "1000.0 K" instead of "1.0 M".
+		let formatter: FriendlyNumberFormatter = FriendlyNumberFormatter()
+		XCTAssertEqual(formatter.string(from: 999), "999")
+		XCTAssertEqual(formatter.string(from: 999_949), "999.9 K")
+		XCTAssertEqual(formatter.string(from: 999_999), "1.0 M")
+		XCTAssertEqual(formatter.string(from: 999_999_999), "1.0 G")
+		XCTAssertEqual(formatter.string(from: 999_999_999_999_999_999), "1.0 E")
+	}
+	
+	func testFriendlyNumberFormatterOfNegativeNumbers() {
+		// Negative numbers used to be returned as is.
+		let formatter: FriendlyNumberFormatter = FriendlyNumberFormatter()
+		XCTAssertEqual(formatter.string(from: -950), "-950")
+		XCTAssertEqual(formatter.string(from: -1_500), "-1.5 K")
+		XCTAssertEqual(formatter.string(from: -2_300_000), "-2.3 M")
+		XCTAssertEqual(formatter.string(from: CLongLong.min), "-9.2 E")
+	}
+	
 	// MARK: - ExecutionTimeAuditor
 	
 	func testExecutionTimeAuditorRunsClosure() {
