@@ -32,7 +32,16 @@ public struct LocalFilePath: Sendable, Equatable, Hashable, Codable {
 	/// The directory the path is relative to.
 	public var root: Root
 	/// The POSIX-style path relative to the root directory, without a leading `/`, `..` segments or `file://`.
-	public var relativePath: String
+	///
+	/// A new value is normalized the same way as in `init(root:relativePath:)`,
+	/// so the path cannot point outside the root directory.
+	public var relativePath: String {
+		didSet {
+			relativePath = LocalFilePathBuilder().normalizedPath(
+				from: relativePath
+			)
+		}
+	}
 	
 	// MARK: - Life Cycle
 	
@@ -214,6 +223,27 @@ public extension LocalFilePath {
 		LocalFilePath(
 			root: .documents,
 			relativePath: ""
+		)
+	}
+	
+}
+
+// MARK: - Codable
+
+extension LocalFilePath {
+	
+	private enum CodingKeys: String, CodingKey {
+		case root
+		case relativePath
+	}
+	
+	/// Creates a reference by decoding it, normalizing the relative path the same way
+	/// as in `init(root:relativePath:)`, so decoded data cannot point outside the root directory.
+	public init(from decoder: Decoder) throws {
+		let container: KeyedDecodingContainer<CodingKeys> = try decoder.container(keyedBy: CodingKeys.self)
+		self.init(
+			root: try container.decode(Root.self, forKey: .root),
+			relativePath: try container.decode(String.self, forKey: .relativePath)
 		)
 	}
 	

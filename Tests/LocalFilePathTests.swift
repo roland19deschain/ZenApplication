@@ -20,6 +20,21 @@ final class LocalFilePathTests: XCTestCase {
 		)
 	}
 	
+	func testAssignedRelativePathIsNormalized() {
+		// The setter used to store the path as is, so it could point outside the root directory.
+		var file: LocalFilePath = LocalFilePath(root: .documents, relativePath: "notes.txt")
+		file.relativePath = "../../Library/Preferences/secret.plist"
+		XCTAssertEqual(file.relativePath, "Library/Preferences/secret.plist")
+	}
+	
+	func testDecodedRelativePathIsNormalized() throws {
+		// The synthesized decoder used to bypass the normalization.
+		let json: Data = Data(#"{"root":"documents","relativePath":"../../etc/passwd"}"#.utf8)
+		let file: LocalFilePath = try JSONDecoder().decode(LocalFilePath.self, from: json)
+		XCTAssertEqual(file.relativePath, "etc/passwd")
+		XCTAssertEqual(file.root, .documents)
+	}
+	
 	// MARK: - Persistence
 	
 	func testPersistedStringRoundTrip() throws {
