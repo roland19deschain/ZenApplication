@@ -5,15 +5,21 @@ import Foundation
 /// The getter and the setter take the lock separately. Use `mutate(_:)` for a read-modify-write
 /// operation that must hold the lock for the whole closure.
 ///
+/// The value is stored in a shared lock-protected storage, so the wrapper can be read, written
+/// and mutated from several threads at the same time, even through a constant.
+///
 /// ```swift
-/// struct Counter {
+/// final class Counter: @unchecked Sendable {
 /// 	@ThreadSafe var value: Int = 0
 ///
-/// 	mutating func increment() {
+/// 	func increment() {
 /// 		_value.mutate { $0 += 1 }
 /// 	}
 /// }
 /// ```
+///
+/// - Important: Copies of the wrapper share the value: a copy of a structure that contains
+///   a `@ThreadSafe` property refers to the same value as the original.
 @propertyWrapper public struct ThreadSafe<T> {
 	
 	// MARK: - Computed Properties / Convenience
@@ -23,25 +29,21 @@ import Foundation
 		self
 	}
 	
-	// MARK: - Stored Properties / Values
-	
-	private var value: T
-	
 	// MARK: - Stored Properties / Tools
 	
-	private let lock: NSRecursiveLock = NSRecursiveLock()
+	private let storage: Storage
 	
 	// MARK: - Stored Properties / Wrapped Value
 	
 	/// The value, read and written while the lock is held.
 	public var wrappedValue: T {
 		get {
-			synchronize {
+			storage.synchronize { value in
 				value
 			}
 		}
-		set {
-			synchronize {
+		nonmutating set {
+			storage.synchronize { value in
 				value = newValue
 			}
 		}
@@ -53,7 +55,7 @@ import Foundation
 	///
 	/// - Parameter wrappedValue: The initial value.
 	public init(wrappedValue: T) {
-		self.value = wrappedValue
+		self.storage = Storage(value: wrappedValue)
 	}
 	
 }
@@ -65,35 +67,51 @@ public extension ThreadSafe {
 	/// Modifies the value with the given closure while the lock is held.
 	///
 	/// ```swift
-	/// _counter.mutate { $0 += 1 }
+	/// $counter.mutate { $0 += 1 }
 	/// ```
 	///
 	/// - Parameter action: The closure that modifies the value.
 	/// - Returns: The value returned by `action`.
 	/// - Throws: The error thrown by `action`.
-	@discardableResult mutating func mutate<U>(
+	@discardableResult func mutate<U>(
 		_ action: (inout T) throws -> U
 	) rethrows -> U {
-		try synchronize {
-			try action(&value)
-		}
+		try storage.synchronize(action)
 	}
 	
 }
 
-// MARK: - Synchronization
+// MARK: - Storage
 
 private extension ThreadSafe {
 	
-	/// Executes the closure while the lock is held.
-	@discardableResult func synchronize<U>(
-		_ execute: () throws -> U
-	) rethrows -> U {
-		lock.lock()
-		defer {
-			lock.unlock()
+	/// The value shared by the copies of the wrapper and the lock that protects it.
+	final class Storage {
+		
+		// MARK: - Stored Properties
+		
+		private var value: T
+		private let lock: NSRecursiveLock = NSRecursiveLock()
+		
+		// MARK: - Life Cycle
+		
+		init(value: T) {
+			self.value = value
 		}
-		return try execute()
+		
+		// MARK: - Synchronization
+		
+		/// Executes the closure with the value while the lock is held.
+		func synchronize<U>(
+			_ execute: (inout T) throws -> U
+		) rethrows -> U {
+			lock.lock()
+			defer {
+				lock.unlock()
+			}
+			return try execute(&value)
+		}
+		
 	}
 	
 }
@@ -113,5 +131,5 @@ extension ThreadSafe: Equatable where T: Equatable {
 
 // MARK: - Sendable
 
-/// `@unchecked Sendable` is safe: the value is accessed only while the lock is held.
+/// `@unchecked Sendable` is safe: the shared value is accessed only while the lock of its storage is held.
 extension ThreadSafe: @unchecked Sendable where T: Sendable {}

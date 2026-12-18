@@ -112,16 +112,17 @@ Values must be property list types supported by `UserDefaults`.
 ### Thread-safe values
 
 ```swift
-struct Counter {
+final class Counter: @unchecked Sendable {
 	@ThreadSafe var value: Int = 0
 
-	mutating func increment() {
+	func increment() {
 		_value.mutate { $0 += 1 }
 	}
 }
 ```
 
 The getter and the setter take the lock separately; use `mutate(_:)` for read-modify-write operations.
+The value lives in a shared lock-protected storage, so copies of the wrapper refer to the same value.
 
 ### Asynchronous operations
 

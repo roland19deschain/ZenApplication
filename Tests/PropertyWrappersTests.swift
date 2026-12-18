@@ -20,6 +20,24 @@ final class PropertyWrappersTests: XCTestCase {
 		XCTAssertEqual(ThreadSafe(wrappedValue: 4), _value)
 	}
 	
+	func testThreadSafeCopiesShareValue() {
+		@ThreadSafe var value: Int = 1
+		// A copy used to get its own value but share the lock of the original.
+		var copy: ThreadSafe<Int> = _value
+		copy.wrappedValue = 5
+		XCTAssertEqual(value, 5)
+		$value.mutate { $0 += 1 }
+		XCTAssertEqual(copy.wrappedValue, 6)
+	}
+	
+	func testThreadSafeConcurrentMutations() {
+		let counter: ThreadSafe<Int> = ThreadSafe(wrappedValue: 0)
+		DispatchQueue.concurrentPerform(iterations: 1_000) { _ in
+			counter.mutate { $0 += 1 }
+		}
+		XCTAssertEqual(counter.wrappedValue, 1_000)
+	}
+	
 	// MARK: - UserDefaultsStorage
 	
 	func testUserDefaultsStorage() {
