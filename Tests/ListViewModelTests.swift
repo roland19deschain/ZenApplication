@@ -45,6 +45,16 @@ final class ListViewModelTests: XCTestCase {
 		XCTAssertEqual(model.map(\.title), ["A", "B"])
 	}
 	
+	func testGroupedListViewModelRequiresTwoComponentIndexPath() {
+		// The first and the last components used to be taken from index paths of any length.
+		let model: GroupedListViewModel<Section> = [
+			Section(title: "A", items: ["Alice", "Anna"])
+		]
+		XCTAssertNil(model[IndexPath(index: 0)])
+		XCTAssertNil(model[[0, 0, 1]])
+		XCTAssertNil(model[IndexPath()])
+	}
+	
 	func testGroupedListViewModelIntrospection() {
 		let bob: Section = Section(title: "B", items: ["Bob"])
 		let model: GroupedListViewModel<Section> = [

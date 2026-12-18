@@ -28,15 +28,13 @@ public struct GroupedListViewModel<
 	
 	/// Returns the item at the given index path, or `nil` if the index path is out of bounds.
 	///
-	/// - Parameter indexPath: The index path whose first index is the section and the last index is the item.
+	/// - Parameter indexPath: The two-component index path: the index of the section and the index of the item.
+	///   Index paths with another number of components return `nil`.
 	public subscript(indexPath: IndexPath) -> SectionModel.ItemModel? {
-		guard
-			let section: Int = indexPath.first,
-			let item: Int = indexPath.last
-		else {
+		guard indexPath.count == 2 else {
 			return nil
 		}
-		return sections[safe: section]?.items[safe: item]
+		return sections[safe: indexPath[0]]?.items[safe: indexPath[1]]
 	}
 	
 	// MARK: - Computed Properties
