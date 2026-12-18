@@ -62,6 +62,33 @@ final class ToolsTests: XCTestCase {
 		XCTAssertLessThan(average, 1)
 	}
 	
+	// MARK: - FrameTracker
+	
+	#if os(iOS) || os(tvOS) || os(visionOS)
+	@MainActor func testFrameTrackerIsReleasedWhileTracking() {
+		// The display link used to retain the tracker, so a started tracker was never released.
+		weak var weakTracker: FrameTracker?
+		do {
+			let tracker: FrameTracker = FrameTracker()
+			tracker.start()
+			XCTAssertTrue(tracker.isTracking)
+			weakTracker = tracker
+		}
+		XCTAssertNil(weakTracker)
+	}
+	
+	@MainActor func testFrameTrackerRestarts() {
+		let tracker: FrameTracker = FrameTracker()
+		tracker.start()
+		tracker.stop()
+		XCTAssertFalse(tracker.isTracking)
+		// The invalidated display link used to be reused, so a stopped tracker could not be started again.
+		tracker.start()
+		XCTAssertTrue(tracker.isTracking)
+		tracker.stop()
+	}
+	#endif
+	
 	// MARK: - MemoryPressureMonitor
 	
 	func testMemoryPressureMonitorReleasedWithoutStart() {

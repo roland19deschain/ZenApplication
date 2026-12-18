@@ -23,7 +23,7 @@ final class PropertyWrappersTests: XCTestCase {
 	func testThreadSafeCopiesShareValue() {
 		@ThreadSafe var value: Int = 1
 		// A copy used to get its own value but share the lock of the original.
-		var copy: ThreadSafe<Int> = _value
+		let copy: ThreadSafe<Int> = _value
 		copy.wrappedValue = 5
 		XCTAssertEqual(value, 5)
 		$value.mutate { $0 += 1 }
