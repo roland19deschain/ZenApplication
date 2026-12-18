@@ -6,7 +6,8 @@ import ZenSwift
 ///
 /// The value must be a property list type supported by `UserDefaults`: `Data`, `String`, `Date`,
 /// numbers, `Bool`, and arrays or dictionaries of them. Assigning `nil` to an optional value
-/// removes the key. The publisher emits the current value and every value written through this wrapper.
+/// removes the key, so the wrapper returns the default value again. The publisher emits the current value
+/// and the value returned after every write through this wrapper.
 ///
 /// ```swift
 /// struct Preferences {
@@ -30,7 +31,7 @@ import ZenSwift
 		return storage.object(forKey: key) == nil
 	}
 	
-	/// A publisher that emits the current value and every value written through the wrapper.
+	/// A publisher that emits the current value and the value returned after every write through the wrapper.
 	///
 	/// Writes made through other wrappers or directly to `UserDefaults` are not emitted.
 	public var publisher: AnyPublisher<T, Never> {
@@ -59,7 +60,7 @@ import ZenSwift
 			defer {
 				recursiveLock.unlock()
 			}
-			return storage.object(forKey: key) as? T ?? defaultValue
+			return Self.storedValue(in: storage, forKey: key) ?? defaultValue
 		}
 		set {
 			recursiveLock.lock()
@@ -68,8 +69,9 @@ import ZenSwift
 			} else {
 				storage.set(newValue, forKey: key)
 			}
+			let value: T = Self.storedValue(in: storage, forKey: key) ?? defaultValue
 			recursiveLock.unlock()
-			subject.send(newValue)
+			subject.send(value)
 		}
 	}
 	
@@ -89,8 +91,28 @@ import ZenSwift
 		let storage: UserDefaults = UserDefaults.standard
 		self.storage = storage
 		self.subject = CurrentValueSubject(
-			storage.object(forKey: key) as? T ?? wrappedValue
+			Self.storedValue(in: storage, forKey: key) ?? wrappedValue
 		)
+	}
+	
+}
+
+// MARK: - Stored Value
+
+private extension UserDefaultsStorage {
+	
+	/// Returns the value stored for the key, or `nil` if the key is absent or the value has another type.
+	///
+	/// The absence of the key is checked before the cast: casting a missing object to an optional `T`
+	/// succeeds with `nil` and would hide the default value.
+	static func storedValue(
+		in storage: UserDefaults,
+		forKey key: String
+	) -> T? {
+		guard let object: Any = storage.object(forKey: key) else {
+			return nil
+		}
+		return object as? T
 	}
 	
 }

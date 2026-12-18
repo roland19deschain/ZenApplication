@@ -54,4 +54,23 @@ final class PropertyWrappersTests: XCTestCase {
 		XCTAssertNil(UserDefaults.standard.object(forKey: key))
 	}
 	
+	func testUserDefaultsStorageOfOptionalWithDefaultValue() {
+		let key: String = "ZenApplicationTests." + UUID().uuidString
+		defer {
+			UserDefaults.standard.removeObject(forKey: key)
+		}
+		@UserDefaultsStorage(key: key) var value: Int? = 5
+		var received: [Int?] = []
+		let cancellable: AnyCancellable = $value.publisher.sink { received.append($0) }
+		// The default value used to be lost: a missing object was cast to `Int?` as `nil`.
+		XCTAssertEqual(value, 5)
+		value = 7
+		XCTAssertEqual(value, 7)
+		value = nil
+		XCTAssertEqual(value, 5)
+		XCTAssertTrue($value.isDefault)
+		XCTAssertEqual(received, [5, 7, 5])
+		cancellable.cancel()
+	}
+	
 }
