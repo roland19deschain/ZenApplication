@@ -106,7 +106,8 @@ preferences.soundEnabled = false
 preferences.$soundEnabled.publisher // emits the current value and every write through the wrapper
 ```
 
-Optional properties can use `@UserDefaultsStorage(key:)` without an initial value; assigning `nil` removes the key.
+Optional properties can use `@UserDefaultsStorage(key:)` without an initial value; assigning `nil` removes the key,
+so the property returns its default value again.
 Values must be property list types supported by `UserDefaults`.
 
 ### Thread-safe values
@@ -127,13 +128,33 @@ The value lives in a shared lock-protected storage, so copies of the wrapper ref
 ### Asynchronous operations
 
 Subclass `AsyncOperation<Value, Progress>`, override `main()` and call `finish(_:)` with a value or an error
-when the work is done; report progress with `notify(progress:)`. The handlers are called on the response queue,
-`.main` by default. Cancelling the operation finishes it with `ApplicationError.operationCanceled`.
+when the work is done; report progress with `notify(progress:)`. The handlers are called on `responseQueue`,
+`.main` by default. Only the first `finish(_:)` or `cancel()` takes effect, even when they race on several threads;
+cancelling finishes the operation with `ApplicationError.operationCanceled`.
+
+```swift
+final class DownloadOperation: AsyncOperation<Data, Double>, @unchecked Sendable {
+	override func main() {
+		download { result in
+			switch result {
+			case .success(let data): self.finish(data)
+			case .failure(let error): self.finish(error)
+			}
+		}
+	}
+}
+
+let operation = DownloadOperation(responseQueue: .main) { result in
+	print(result)
+}
+OperationQueue().addOperation(operation)
+```
 
 ### Diagnostics
 
 - `ExecutionTimeAuditor().evaluate(iterations:of:)` returns the average execution time of a closure, in seconds.
 - Keep a `MemoryPressureMonitor` or a `FrameTracker`, call `start()` to begin printing events and `stop()` to end.
+  Both can be started again after they are stopped and stop automatically when deallocated.
 
 ## License
 
