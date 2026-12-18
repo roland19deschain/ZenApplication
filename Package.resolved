@@ -1,13 +1,13 @@
 {
-  "originHash" : "51bef8c9dd55476db23bc1201b05e449e81c063b3713ab902b46d985d56b2552",
+  "originHash" : "5d2209aa4728612a4661ae93310295c64a12fe5ffae352fd64dcfab2f9f966d1",
   "pins" : [
     {
       "identity" : "zenswift",
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/roland19deschain/ZenSwift.git",
       "state" : {
-        "revision" : "de906ea9b9aaf9409580abfc4dca896511aa9d9f",
-        "version" : "2.1.16"
+        "revision" : "fd725b8152552c3a8e1fbb623e62fb81d778aa3e",
+        "version" : "3.0.0"
       }
     }
   ],

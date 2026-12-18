@@ -1,24 +1,24 @@
-// swift-tools-version: 5.10
+// swift-tools-version: 6.4
 
 import PackageDescription
 
 let package = Package(
 	name: "ZenApplication",
 	platforms: [
-		.macOS(.v10_15),
-		.iOS(.v15),
-		.tvOS(.v15),
-		.watchOS(.v6)
+		.iOS(.v26),
+		.tvOS(.v26),
+		.macOS(.v26),
+		.watchOS(.v26)
 	],
 	products: [
 		.library(
 			name: "ZenApplication",
 			type: .static,
 			targets: ["ZenApplication"]
-		),
+		)
 	],
 	dependencies: [
-		.package(url: "https://github.com/roland19deschain/ZenSwift.git", from: "2.1.15")
+		.package(url: "https://github.com/roland19deschain/ZenSwift.git", from: "3.0.0")
 	],
 	targets: [
 		.target(
@@ -27,13 +27,12 @@ let package = Package(
 				.product(name: "ZenSwift", package: "zenswift")
 			],
 			path: "Sources/"
-		)
-		,
+		),
 		.testTarget(
 			name: "ZenApplicationTests",
 			dependencies: ["ZenApplication"],
 			path: "Tests/"
 		)
 	],
-	swiftLanguageVersions: [.v5]
+	swiftLanguageModes: [.v6]
 )

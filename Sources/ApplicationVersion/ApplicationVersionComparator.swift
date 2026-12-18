@@ -5,6 +5,12 @@ import Foundation
 /// Use this comparator for versions such as `"1.2.3"` where each component is
 /// ordered numerically instead of lexicographically. Missing components are
 /// treated as zero, so `"1.2"` and `"1.2.0"` are equal.
+///
+/// ```swift
+/// let comparator = ApplicationVersionComparator()
+/// comparator.compare("1.9.0", "1.10.0") // .orderedAscending
+/// comparator.compare("1.2", "1.2.0") // .orderedSame
+/// ```
 public struct ApplicationVersionComparator: Sendable, Equatable, Hashable {
 	
 	// MARK: - Life Cycle
@@ -32,8 +38,8 @@ public struct ApplicationVersionComparator: Sendable, Equatable, Hashable {
 		_ lhsVersion: String,
 		_ rhsVersion: String
 	) -> ComparisonResult {
-		let lhsVersionComponents = lhsVersion.versionComponents
-		let rhsVersionComponents = rhsVersion.versionComponents
+		let lhsVersionComponents: [VersionComponent] = lhsVersion.versionComponents
+		let rhsVersionComponents: [VersionComponent] = rhsVersion.versionComponents
 		let count: Int = max(
 			lhsVersionComponents.count,
 			rhsVersionComponents.count
@@ -77,17 +83,22 @@ extension ApplicationVersionComparator {
 
 private extension ApplicationVersionComparator {
 	
-	struct VersionComponent {
+	/// A version component reduced to its decimal digits without leading zeroes.
+	struct VersionComponent: Sendable {
+		
+		/// The component equal to zero.
 		static var zero: VersionComponent {
 			VersionComponent(normalizedNumericPrefix: "0")
 		}
+		
 		private let normalizedNumericPrefix: String
-
+		
+		/// Creates a component from the leading decimal digits of the raw component.
 		init(_ rawComponent: Substring) {
-			let numericPrefix = rawComponent.prefix {
+			let numericPrefix: Substring = rawComponent.prefix {
 				$0.isASCIIDigit
 			}
-			let normalizedNumericPrefix = numericPrefix.drop {
+			let normalizedNumericPrefix: Substring = numericPrefix.drop {
 				$0 == "0"
 			}
 			self.normalizedNumericPrefix = normalizedNumericPrefix.isEmpty
@@ -98,6 +109,7 @@ private extension ApplicationVersionComparator {
 		private init(normalizedNumericPrefix: String) {
 			self.normalizedNumericPrefix = normalizedNumericPrefix
 		}
+		
 	}
 	
 }
@@ -121,7 +133,8 @@ extension ApplicationVersionComparator.VersionComponent: Comparable {
 // MARK: - Convenience / String
 
 private extension String {
-
+	
+	/// The dot-separated components of the version, including empty ones.
 	var versionComponents: [ApplicationVersionComparator.VersionComponent] {
 		split(
 			separator: ".",
@@ -130,20 +143,21 @@ private extension String {
 			ApplicationVersionComparator.VersionComponent($0)
 		}
 	}
-
+	
 }
 
 // MARK: - Convenience / Character
 
 private extension Character {
-
+	
+	/// A Boolean value indicating whether the character is a single ASCII digit from `0` to `9`.
 	var isASCIIDigit: Bool {
-		guard let unicodeScalar = unicodeScalars.first else {
+		guard let unicodeScalar: Unicode.Scalar = unicodeScalars.first else {
 			return false
 		}
 		return unicodeScalars.dropFirst().isEmpty
 		&& unicodeScalar.value >= 48
 		&& unicodeScalar.value <= 57
 	}
-
+	
 }

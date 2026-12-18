@@ -1,55 +1,113 @@
-import Dispatch
+import Foundation
 import ZenSwift
 
-public struct Dispatcher {
+/// Executes blocks of code only once per token or per live object.
+///
+/// The state is shared by the whole process and protected by a lock,
+/// so the methods can be called from any thread.
+///
+/// ```swift
+/// Dispatcher.executeOnce(token: "com.example.onboarding") {
+/// 	print("Shown only once")
+/// }
+/// ```
+public struct Dispatcher: Sendable, Equatable {
 	
 	// MARK: - Stored Properties
 	
-	private static var objects: [Weak<AnyObject>] = []
-	private static var tokens: [String] = []
-	private static let dispatchSemaphore = DispatchSemaphore(value: 1)
+	private static let storage: Storage = Storage()
 	
 	// MARK: - Dispatch
 	
-	/// Executes a `block` of code, associated with a unique `token`, only once. The code is
-	/// thread safe and will only execute the code once even in the presence of multithreaded calls.
+	/// Executes the block associated with the given token only once during the lifetime of the process.
+	///
+	/// The block is executed synchronously on the calling thread while the lock is held,
+	/// so concurrent calls with the same token wait until the first block finishes
+	/// and do not execute their blocks.
+	///
+	/// - Warning: Calling `executeOnce` from within `block` deadlocks.
 	/// - Parameters:
-	///   - token: A unique reverse DNS style name or a GUID
-	///   - block: Block to execute once
+	///   - token: A unique identifier of the block, e.g. a reverse DNS style name or a UUID string.
+	///   - block: The block to execute.
 	public static func executeOnce(
 		token: String,
 		block: () -> Void
 	) {
-		dispatchSemaphore.wait()
-		defer {
-			dispatchSemaphore.signal()
-		}
-		guard !tokens.contains(token) else {
-			return
-		}
-		tokens.append(token)
-		block()
+		storage.executeOnce(
+			token: token,
+			block: block
+		)
 	}
 	
-	/// Executes a `block` of code, associated with an `object`, only once. The code is
-	/// thread safe and will only execute the code once even in the presence of multithreaded calls.
+	/// Executes the block associated with the given object only once while the object is alive.
+	///
+	/// Objects are compared by identity and referenced weakly, so the block can be executed again
+	/// for a new object, even if it reuses the address of a deallocated one. The block is executed
+	/// synchronously on the calling thread while the lock is held.
+	///
+	/// - Warning: Calling `executeOnce` from within `block` deadlocks.
 	/// - Parameters:
-	///   - object: An object the address of which will be used to check uniqueness
-	///   - block: Block to execute once
+	///   - object: The object the block is associated with.
+	///   - block: The block to execute.
 	public static func executeOnce(
 		for object: AnyObject,
 		block: () -> Void
 	) {
-		dispatchSemaphore.wait()
-		defer {
-			dispatchSemaphore.signal()
+		storage.executeOnce(
+			for: object,
+			block: block
+		)
+	}
+	
+}
+
+// MARK: - Storage
+
+private extension Dispatcher {
+	
+	/// The tokens and objects whose blocks have already been executed.
+	///
+	/// `@unchecked Sendable` is safe: the mutable state is accessed only while `lock` is held.
+	final class Storage: @unchecked Sendable {
+		
+		// MARK: - Stored Properties
+		
+		private var objects: [Weak<AnyObject>] = []
+		private var tokens: Set<String> = []
+		private let lock: NSLock = NSLock()
+		
+		// MARK: - Dispatch
+		
+		func executeOnce(
+			token: String,
+			block: () -> Void
+		) {
+			lock.lock()
+			defer {
+				lock.unlock()
+			}
+			guard tokens.insert(token).inserted else {
+				return
+			}
+			block()
 		}
-		objects.cleanUp()
-		guard !objects.contains(object) else {
-			return
+		
+		func executeOnce(
+			for object: AnyObject,
+			block: () -> Void
+		) {
+			lock.lock()
+			defer {
+				lock.unlock()
+			}
+			objects.cleanUp()
+			guard !objects.contains(object) else {
+				return
+			}
+			objects.append(Weak(object))
+			block()
 		}
-		objects.append(Weak(object))
-		block()
+		
 	}
 	
 }

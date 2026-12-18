@@ -1,13 +1,24 @@
 import Foundation
 
-public final class MemoryPressureMonitor {
+/// Prints the memory pressure events of the system, for debugging.
+///
+/// ```swift
+/// let monitor = MemoryPressureMonitor()
+/// monitor.start()
+/// // ...
+/// monitor.stop()
+/// ```
+public final class MemoryPressureMonitor: Sendable {
 	
 	// MARK: - Stored Properties / Tools
 	
-	private let dispatchSource = DispatchSource.makeMemoryPressureSource(eventMask: .all)
+	private let dispatchSource: DispatchSourceMemoryPressure = DispatchSource.makeMemoryPressureSource(
+		eventMask: .all
+	)
 	
 	// MARK: - Life Cycle
 	
+	/// Creates a monitor. Call `start()` to begin monitoring.
 	public init() {
 		dispatchSource.setEventHandler { [weak self] in
 			guard let self, dispatchSource.isCancelled == false else {
@@ -18,7 +29,7 @@ public final class MemoryPressureMonitor {
 				print("MemoryPressureMonitor: Normal")
 			case .warning:
 				print("MemoryPressureMonitor: Low memory warning")
-			case.critical:
+			case .critical:
 				print("MemoryPressureMonitor: Critical memory warning")
 			default:
 				print("MemoryPressureMonitor: Unknown Event")
@@ -32,14 +43,16 @@ public final class MemoryPressureMonitor {
 	
 }
 
+// MARK: - Controls
+
 public extension MemoryPressureMonitor {
 	
-	// MARK: - Controls
-	
+	/// Starts monitoring the memory pressure events.
 	func start() {
 		dispatchSource.activate()
 	}
 	
+	/// Stops monitoring the memory pressure events.
 	func stop() {
 		dispatchSource.cancel()
 	}

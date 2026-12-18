@@ -1,89 +1,117 @@
 import Foundation
 
-/// Subclass of `Operation` created as a base class for asynchronous operations.
-/// - Override `main()` to implement the work logic.
-/// - Call `notify(progress: Progress)` when part of the work is done.
-/// - Call `finish(_ value: Value)` or `finish(_ error: Error)` when async work is finished or cancelled.
-open class AsyncOperation<Value, Progress>: Operation, @unchecked Sendable {
-
+/// A base class for operations that perform asynchronous work.
+///
+/// An operation queue considers the operation finished only when `finish(_:)` is called,
+/// not when `main()` returns, so the work can complete in a callback.
+///
+/// - Override `main()` to start the work.
+/// - Call `notify(progress:)` when a part of the work is done.
+/// - Call `finish(_:)` with a value or an error when the work is finished.
+///
+/// Cancelling the operation finishes it with `ApplicationError.operationCanceled`.
+///
+/// ```swift
+/// final class DownloadOperation: AsyncOperation<Data, Double>, @unchecked Sendable {
+/// 	override func main() {
+/// 		download { result in
+/// 			switch result {
+/// 			case .success(let data): self.finish(data)
+/// 			case .failure(let error): self.finish(error)
+/// 			}
+/// 		}
+/// 	}
+/// }
+/// ```
+///
+/// `@unchecked Sendable` is safe: the state is accessed through the concurrent `stateQueue` with barrier writes.
+open class AsyncOperation<Value: Sendable, Progress: Sendable>: Operation, @unchecked Sendable {
+	
 	// MARK: - Nested Types
-
+	
+	/// The state of the operation and its key for the KVO notifications of `Operation`.
 	private enum State: String {
 		case ready = "isReady"
 		case executing = "isExecuting"
 		case finished = "isFinished"
 	}
-
+	
 	// MARK: - Computed Properties - Models
-
+	
 	private var state: State {
-			get {
-				stateQueue.sync {
-					_state
-				}
-			}
-			set {
-				let oldValue = state
-				willChangeValue(forKey: state.rawValue)
-				willChangeValue(forKey: newValue.rawValue)
-				stateQueue.sync(flags: .barrier) {
-					_state = newValue
-				}
-				didChangeValue(forKey: state.rawValue)
-				didChangeValue(forKey: oldValue.rawValue)
+		get {
+			stateQueue.sync {
+				_state
 			}
 		}
-
+		set {
+			let oldValue: State = state
+			willChangeValue(forKey: state.rawValue)
+			willChangeValue(forKey: newValue.rawValue)
+			stateQueue.sync(flags: .barrier) {
+				_state = newValue
+			}
+			didChangeValue(forKey: state.rawValue)
+			didChangeValue(forKey: oldValue.rawValue)
+		}
+	}
+	
 	// MARK: - Stored Properties - Models
-
+	
 	private var _state: State = .ready
-
+	
 	// MARK: - Stored Properties - Queues
-
+	
 	private let stateQueue: DispatchQueue
 	private let responceQueue: DispatchQueue
-
+	
 	// MARK: - Stored Properties - Closures
-
+	
 	private let progressHandler: ((Progress) -> Void)?
 	private let completionHandler: (Result<Value, Error>) -> Void
-
+	
 	// MARK: - Life Cycle
-
+	
+	/// Creates an operation.
+	///
+	/// - Parameters:
+	///   - responceQueue: The queue the handlers are called on.
+	///   - progressHandler: The closure called with the progress passed to `notify(progress:)`.
+	///   - completionHandler: The closure called once with the result passed to `finish(_:)`.
 	public init(
 		responceQueue: DispatchQueue = .main,
 		progressHandler: ((Progress) -> Void)? = nil,
 		completionHandler: @escaping (Result<Value, Error>) -> Void
 	) {
-		let description = String(describing: Self.self)
+		let description: String = String(describing: Self.self)
 		self.stateQueue = DispatchQueue(
 			label: description + "StateQueue",
 			attributes: .concurrent
 		)
 		self.responceQueue = responceQueue
-
+		
 		self.progressHandler = progressHandler
 		self.completionHandler = completionHandler
 	}
-
+	
 	// MARK: - Overriding
-
+	
 	open override var isReady: Bool {
 		super.isReady && state == .ready
 	}
-
+	
 	open override var isExecuting: Bool {
 		state == .executing
 	}
-
+	
 	open override var isAsynchronous: Bool {
 		true
 	}
-
+	
 	open override var isFinished: Bool {
 		state == .finished
 	}
-
+	
 	open override func start() {
 		state = .executing
 		guard !isCancelled else {
@@ -92,24 +120,33 @@ open class AsyncOperation<Value, Progress>: Operation, @unchecked Sendable {
 		}
 		main()
 	}
-
+	
 	open override func cancel() {
 		super.cancel()
 		finish(ApplicationError.operationCanceled)
 	}
-
+	
 }
 
 // MARK: - Controls
 
 public extension AsyncOperation {
-
+	
+	/// Calls the progress handler with the given progress on the response queue.
+	///
+	/// - Parameter progress: The progress of the work.
 	func notify(progress: Progress) {
 		responceQueue.async {
 			self.progressHandler?(progress)
 		}
 	}
-
+	
+	/// Finishes the executing operation with the given value.
+	///
+	/// The completion handler is called with the value on the response queue.
+	/// The call is ignored if the operation is not executing.
+	///
+	/// - Parameter value: The result of the work.
 	func finish(_ value: Value) {
 		guard isExecuting else {
 			return
@@ -119,7 +156,13 @@ public extension AsyncOperation {
 			self.completionHandler(.success(value))
 		}
 	}
-
+	
+	/// Finishes the executing operation with the given error.
+	///
+	/// The completion handler is called with the error on the response queue.
+	/// The call is ignored if the operation is not executing.
+	///
+	/// - Parameter error: The error the work failed with.
 	func finish(_ error: Error) {
 		guard isExecuting else {
 			return
@@ -129,5 +172,5 @@ public extension AsyncOperation {
 			self.completionHandler(.failure(error))
 		}
 	}
-
+	
 }

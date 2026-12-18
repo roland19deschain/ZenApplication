@@ -2,10 +2,26 @@ import Foundation
 import Combine
 import ZenSwift
 
+/// A property wrapper that stores the value in `UserDefaults.standard`.
+///
+/// The value must be a property list type supported by `UserDefaults`: `Data`, `String`, `Date`,
+/// numbers, `Bool`, and arrays or dictionaries of them. Assigning `nil` to an optional value
+/// removes the key. The publisher emits the current value and every value written through this wrapper.
+///
+/// ```swift
+/// struct Preferences {
+/// 	@UserDefaultsStorage(key: "soundEnabled")
+/// 	var soundEnabled: Bool = true
+/// }
+/// ```
+///
+/// - Warning: Writing a value that is not a property list type raises an exception.
 @propertyWrapper public struct UserDefaultsStorage<T> {
 	
 	// MARK: - Computed Properties / Convenience
 	
+	/// A Boolean value indicating whether the key is absent in the defaults,
+	/// so the wrapper returns the default value.
 	public var isDefault: Bool {
 		recursiveLock.lock()
 		defer {
@@ -14,10 +30,14 @@ import ZenSwift
 		return storage.object(forKey: key) == nil
 	}
 	
+	/// A publisher that emits the current value and every value written through the wrapper.
+	///
+	/// Writes made through other wrappers or directly to `UserDefaults` are not emitted.
 	public var publisher: AnyPublisher<T, Never> {
 		subject.eraseToAnyPublisher()
 	}
 	
+	/// The wrapper itself, to access `publisher` and `isDefault` through the `$` prefix.
 	public var projectedValue: UserDefaultsStorage<T> {
 		self
 	}
@@ -28,10 +48,11 @@ import ZenSwift
 	private let defaultValue: T
 	private let subject: CurrentValueSubject<T, Never>
 	private let storage: UserDefaults
-	private let recursiveLock = NSRecursiveLock()
+	private let recursiveLock: NSRecursiveLock = NSRecursiveLock()
 	
 	// MARK: - Stored Properties / Wrapped Value
 	
+	/// The stored value, or the default value if the key is absent.
 	public var wrappedValue: T {
 		get {
 			recursiveLock.lock()
@@ -42,7 +63,7 @@ import ZenSwift
 		}
 		set {
 			recursiveLock.lock()
-			if let optional = newValue as? AnyOptional, optional.isNil {
+			if let optional: AnyOptional = newValue as? AnyOptional, optional.isNil {
 				storage.removeObject(forKey: key)
 			} else {
 				storage.set(newValue, forKey: key)
@@ -54,10 +75,18 @@ import ZenSwift
 	
 	// MARK: - Life Cycle
 	
-	public init(wrappedValue: T, key: String) {
+	/// Creates a wrapper that stores the value for the given key.
+	///
+	/// - Parameters:
+	///   - wrappedValue: The value returned while the key is absent.
+	///   - key: The key in `UserDefaults`.
+	public init(
+		wrappedValue: T,
+		key: String
+	) {
 		self.defaultValue = wrappedValue
 		self.key = key
-		let storage = UserDefaults.standard
+		let storage: UserDefaults = UserDefaults.standard
 		self.storage = storage
 		self.subject = CurrentValueSubject(
 			storage.object(forKey: key) as? T ?? wrappedValue
@@ -70,8 +99,33 @@ import ZenSwift
 
 public extension UserDefaultsStorage where T: ExpressibleByNilLiteral {
 	
+	/// Creates a wrapper of an optional value that is `nil` while the key is absent.
+	///
+	/// - Parameter key: The key in `UserDefaults`.
 	init(key: String) {
-		self.init(wrappedValue: nil, key: key)
+		self.init(
+			wrappedValue: nil,
+			key: key
+		)
 	}
 	
 }
+
+// MARK: - Equatable
+
+extension UserDefaultsStorage: Equatable where T: Equatable {
+	
+	public static func == (
+		lhs: Self,
+		rhs: Self
+	) -> Bool {
+		lhs.key == rhs.key && lhs.wrappedValue == rhs.wrappedValue
+	}
+	
+}
+
+// MARK: - Sendable
+
+/// `@unchecked Sendable` is safe: `UserDefaults`, `CurrentValueSubject` and `NSRecursiveLock`
+/// are thread-safe and the other stored properties are immutable.
+extension UserDefaultsStorage: @unchecked Sendable where T: Sendable {}

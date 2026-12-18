@@ -1,0 +1,93 @@
+import XCTest
+@testable import ZenApplication
+
+final class ToolsTests: XCTestCase {
+	
+	// MARK: - FriendlyNumberFormatter
+	
+	func testFriendlyNumberFormatter() {
+		let formatter: FriendlyNumberFormatter = FriendlyNumberFormatter()
+		XCTAssertEqual(formatter.string(from: 0), "0")
+		XCTAssertEqual(formatter.string(from: 950), "950")
+		XCTAssertEqual(formatter.string(from: 1_000), "1.0 K")
+		XCTAssertEqual(formatter.string(from: 1_500), "1.5 K")
+		XCTAssertEqual(formatter.string(from: 2_300_000), "2.3 M")
+		XCTAssertEqual(formatter.string(from: 7_000_000_000), "7.0 G")
+		XCTAssertEqual(formatter.string(from: CLongLong.max), "9.2 E")
+	}
+	
+	// MARK: - ExecutionTimeAuditor
+	
+	func testExecutionTimeAuditorRunsClosure() {
+		var calls: Int = 0
+		let average: TimeInterval = ExecutionTimeAuditor().evaluate(iterations: 3) {
+			calls += 1
+		}
+		XCTAssertEqual(calls, 3)
+		XCTAssertGreaterThanOrEqual(average, 0)
+	}
+	
+	// MARK: - Dispatcher
+	
+	func testDispatcherExecutesTokenOnce() {
+		let token: String = UUID().uuidString
+		var calls: Int = 0
+		Dispatcher.executeOnce(token: token) { calls += 1 }
+		Dispatcher.executeOnce(token: token) { calls += 1 }
+		XCTAssertEqual(calls, 1)
+	}
+	
+	func testDispatcherExecutesOncePerObject() {
+		let first: NSObject = NSObject()
+		let second: NSObject = NSObject()
+		var calls: Int = 0
+		Dispatcher.executeOnce(for: first) { calls += 1 }
+		Dispatcher.executeOnce(for: first) { calls += 1 }
+		Dispatcher.executeOnce(for: second) { calls += 1 }
+		XCTAssertEqual(calls, 2)
+	}
+	
+	func testDispatcherIsThreadSafe() {
+		let token: String = UUID().uuidString
+		let counter: ThreadSafeCounter = ThreadSafeCounter()
+		DispatchQueue.concurrentPerform(iterations: 100) { _ in
+			Dispatcher.executeOnce(token: token) {
+				counter.increment()
+			}
+		}
+		XCTAssertEqual(counter.value, 1)
+	}
+	
+	// MARK: - Models
+	
+	func testModelsConvenience() {
+		XCTAssertTrue(UserType.regular.isRegular)
+		XCTAssertFalse(UserType.regular.isPayer)
+		XCTAssertTrue(UserType.subscriber.isPayer)
+		XCTAssertTrue(UserType.premium.isPremium)
+		XCTAssertTrue(PresentationStyle.push.isPush)
+		XCTAssertTrue(PresentationStyle.modal.isModal)
+		XCTAssertEqual(ApplicationError.invalidURL("a"), .invalidURL("a"))
+		XCTAssertNotEqual(ApplicationError.invalidURL("a"), .invalidURL("b"))
+		XCTAssertNotEqual(ApplicationError.objectNotFound, .incorrectData)
+	}
+	
+}
+
+// MARK: - Helpers
+
+/// A counter that can be incremented from several threads.
+private final class ThreadSafeCounter: @unchecked Sendable {
+	
+	private var count: Int = 0
+	private let lock: NSLock = NSLock()
+	
+	var value: Int {
+		lock.withLock { count }
+	}
+	
+	func increment() {
+		lock.withLock { count += 1 }
+	}
+	
+}
