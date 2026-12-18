@@ -65,7 +65,7 @@ open class AsyncOperation<Value: Sendable, Progress: Sendable>: Operation, @unch
 	// MARK: - Stored Properties - Queues
 	
 	private let stateQueue: DispatchQueue
-	private let responceQueue: DispatchQueue
+	private let responseQueue: DispatchQueue
 	
 	// MARK: - Stored Properties - Closures
 	
@@ -77,23 +77,48 @@ open class AsyncOperation<Value: Sendable, Progress: Sendable>: Operation, @unch
 	/// Creates an operation.
 	///
 	/// - Parameters:
-	///   - responceQueue: The queue the handlers are called on.
+	///   - responseQueue: The queue the handlers are called on.
 	///   - progressHandler: The closure called with the progress passed to `notify(progress:)`.
 	///   - completionHandler: The closure called once with the result passed to `finish(_:)`.
 	public init(
-		responceQueue: DispatchQueue = .main,
+		responseQueue: DispatchQueue = .main,
 		progressHandler: ((Progress) -> Void)? = nil,
 		completionHandler: @escaping (Result<Value, Error>) -> Void
 	) {
-		let description: String = String(describing: Self.self)
-		self.stateQueue = DispatchQueue(
-			label: description + "StateQueue",
-			attributes: .concurrent
-		)
-		self.responceQueue = responceQueue
+		self.stateQueue = Self.makeStateQueue()
+		self.responseQueue = responseQueue
 		
 		self.progressHandler = progressHandler
 		self.completionHandler = completionHandler
+	}
+	
+	/// Creates an operation.
+	///
+	/// A designated initializer, so that subclasses can keep calling it until they move to the new spelling.
+	///
+	/// - Parameters:
+	///   - responceQueue: The queue the handlers are called on.
+	///   - progressHandler: The closure called with the progress passed to `notify(progress:)`.
+	///   - completionHandler: The closure called once with the result passed to `finish(_:)`.
+	@available(*, deprecated, renamed: "init(responseQueue:progressHandler:completionHandler:)")
+	public init(
+		responceQueue: DispatchQueue,
+		progressHandler: ((Progress) -> Void)? = nil,
+		completionHandler: @escaping (Result<Value, Error>) -> Void
+	) {
+		self.stateQueue = Self.makeStateQueue()
+		self.responseQueue = responceQueue
+		
+		self.progressHandler = progressHandler
+		self.completionHandler = completionHandler
+	}
+	
+	/// Returns the concurrent queue that protects the state.
+	private static func makeStateQueue() -> DispatchQueue {
+		DispatchQueue(
+			label: String(describing: Self.self) + "StateQueue",
+			attributes: .concurrent
+		)
 	}
 	
 	// MARK: - Overriding
@@ -138,7 +163,7 @@ public extension AsyncOperation {
 	///
 	/// - Parameter progress: The progress of the work.
 	func notify(progress: Progress) {
-		responceQueue.async {
+		responseQueue.async {
 			self.progressHandler?(progress)
 		}
 	}
@@ -179,7 +204,7 @@ private extension AsyncOperation {
 			return
 		}
 		state = .finished
-		responceQueue.async {
+		responseQueue.async {
 			self.completionHandler(result)
 		}
 	}

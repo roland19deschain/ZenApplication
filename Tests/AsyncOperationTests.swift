@@ -79,7 +79,7 @@ final class AsyncOperationTests: XCTestCase {
 		let counter: CompletionCounter = CompletionCounter()
 		let queue: OperationQueue = OperationQueue()
 		let operations: [RacingOperation] = (0..<200).map { _ in
-			RacingOperation(responceQueue: responseQueue) { _ in
+			RacingOperation(responseQueue: responseQueue) { _ in
 				counter.increment()
 			}
 		}

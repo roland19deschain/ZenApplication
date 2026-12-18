@@ -153,6 +153,10 @@ final class ToolsTests: XCTestCase {
 		XCTAssertEqual(ApplicationError.invalidURL("a"), .invalidURL("a"))
 		XCTAssertNotEqual(ApplicationError.invalidURL("a"), .invalidURL("b"))
 		XCTAssertNotEqual(ApplicationError.objectNotFound, .incorrectData)
+		let email: FeedbackEmailModel = FeedbackEmailModel(address: "support@example.com", subject: "Feedback")
+		XCTAssertEqual(email.address, "support@example.com")
+		XCTAssertEqual(email.subject, "Feedback")
+		XCTAssertNil(email.body)
 	}
 	
 }
