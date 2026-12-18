@@ -17,6 +17,21 @@ final class AsyncOperationTests: XCTestCase {
 		
 	}
 	
+	/// Finishes from two threads at the same time.
+	private final class RacingOperation: AsyncOperation<Int, Double>, @unchecked Sendable {
+		
+		override func main() {
+			DispatchQueue.concurrentPerform(iterations: 2) { index in
+				if index == 0 {
+					finish(index)
+				} else {
+					cancel()
+				}
+			}
+		}
+		
+	}
+	
 	// MARK: - Tests
 	
 	func testOperationFinishesWithValue() {
@@ -55,6 +70,41 @@ final class AsyncOperationTests: XCTestCase {
 		wait(for: [completionExpectation], timeout: 5)
 		queue.waitUntilAllOperationsAreFinished()
 		XCTAssertTrue(operation.isFinished)
+	}
+	
+	func testRacingFinishCallsCompletionOnce() {
+		// The check of the state and the transition to `finished` used to be separate steps,
+		// so concurrent `finish(_:)` and `cancel()` both called the completion handler.
+		let responseQueue: DispatchQueue = DispatchQueue(label: "AsyncOperationTests.response")
+		let counter: CompletionCounter = CompletionCounter()
+		let queue: OperationQueue = OperationQueue()
+		let operations: [RacingOperation] = (0..<200).map { _ in
+			RacingOperation(responceQueue: responseQueue) { _ in
+				counter.increment()
+			}
+		}
+		queue.addOperations(operations, waitUntilFinished: true)
+		responseQueue.sync {}
+		XCTAssertEqual(counter.value, operations.count)
+		XCTAssertTrue(operations.allSatisfy(\.isFinished))
+	}
+	
+}
+
+// MARK: - Helpers
+
+/// Counts completion handler calls made on a serial queue.
+private final class CompletionCounter: @unchecked Sendable {
+	
+	private var count: Int = 0
+	private let lock: NSLock = NSLock()
+	
+	var value: Int {
+		lock.withLock { count }
+	}
+	
+	func increment() {
+		lock.withLock { count += 1 }
 	}
 	
 }

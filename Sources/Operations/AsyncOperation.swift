@@ -59,6 +59,8 @@ open class AsyncOperation<Value: Sendable, Progress: Sendable>: Operation, @unch
 	// MARK: - Stored Properties - Models
 	
 	private var _state: State = .ready
+	/// Whether `finish(_:)` or `cancel()` has already claimed the completion of the executing operation.
+	private var _isFinishing: Bool = false
 	
 	// MARK: - Stored Properties - Queues
 	
@@ -144,32 +146,54 @@ public extension AsyncOperation {
 	/// Finishes the executing operation with the given value.
 	///
 	/// The completion handler is called with the value on the response queue.
-	/// The call is ignored if the operation is not executing.
+	/// Only the first call to `finish(_:)` or `cancel()` of the executing operation takes effect,
+	/// even if they are made from several threads at the same time; the call is ignored
+	/// if the operation is not executing.
 	///
 	/// - Parameter value: The result of the work.
 	func finish(_ value: Value) {
-		guard isExecuting else {
-			return
-		}
-		state = .finished
-		responceQueue.async {
-			self.completionHandler(.success(value))
-		}
+		complete(with: .success(value))
 	}
 	
 	/// Finishes the executing operation with the given error.
 	///
 	/// The completion handler is called with the error on the response queue.
-	/// The call is ignored if the operation is not executing.
+	/// Only the first call to `finish(_:)` or `cancel()` of the executing operation takes effect,
+	/// even if they are made from several threads at the same time; the call is ignored
+	/// if the operation is not executing.
 	///
 	/// - Parameter error: The error the work failed with.
 	func finish(_ error: Error) {
-		guard isExecuting else {
+		complete(with: .failure(error))
+	}
+	
+}
+
+// MARK: - Completion
+
+private extension AsyncOperation {
+	
+	/// Finishes the operation and calls the completion handler, if no other call has finished it yet.
+	func complete(with result: Result<Value, Error>) {
+		guard claimCompletion() else {
 			return
 		}
 		state = .finished
 		responceQueue.async {
-			self.completionHandler(.failure(error))
+			self.completionHandler(result)
+		}
+	}
+	
+	/// Atomically checks that the operation is executing and not finishing yet, and marks it as finishing.
+	///
+	/// - Returns: `true` if the caller must finish the operation, `false` if the call must be ignored.
+	func claimCompletion() -> Bool {
+		stateQueue.sync(flags: .barrier) {
+			guard _state == .executing, !_isFinishing else {
+				return false
+			}
+			_isFinishing = true
+			return true
 		}
 	}
 	
