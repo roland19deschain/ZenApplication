@@ -46,6 +46,22 @@ final class ToolsTests: XCTestCase {
 		XCTAssertGreaterThanOrEqual(average, 0)
 	}
 	
+	func testExecutionTimeAuditorWithoutIterations() {
+		// A negative number of iterations used to crash on an invalid range, zero returned `NaN`.
+		var calls: Int = 0
+		XCTAssertEqual(ExecutionTimeAuditor().evaluate(iterations: 0) { calls += 1 }, 0)
+		XCTAssertEqual(ExecutionTimeAuditor().evaluate(iterations: -1) { calls += 1 }, 0)
+		XCTAssertEqual(calls, 0)
+	}
+	
+	func testExecutionTimeAuditorMeasuresDuration() {
+		let average: TimeInterval = ExecutionTimeAuditor().evaluate {
+			Thread.sleep(forTimeInterval: 0.05)
+		}
+		XCTAssertGreaterThanOrEqual(average, 0.05)
+		XCTAssertLessThan(average, 1)
+	}
+	
 	// MARK: - MemoryPressureMonitor
 	
 	func testMemoryPressureMonitorReleasedWithoutStart() {
