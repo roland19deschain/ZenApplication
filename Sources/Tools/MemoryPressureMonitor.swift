@@ -1,6 +1,9 @@
 import Foundation
+import Synchronization
 
 /// Prints the memory pressure events of the system, for debugging.
+///
+/// The monitor can be started again after it is stopped. It stops automatically when deallocated.
 ///
 /// ```swift
 /// let monitor = MemoryPressureMonitor()
@@ -12,33 +15,16 @@ public final class MemoryPressureMonitor: Sendable {
 	
 	// MARK: - Stored Properties / Tools
 	
-	private let dispatchSource: DispatchSourceMemoryPressure = DispatchSource.makeMemoryPressureSource(
-		eventMask: .all
-	)
+	/// The source of the current monitoring session, or `nil` while the monitor is stopped.
+	private let dispatchSource: Mutex<DispatchSourceMemoryPressure?> = Mutex(nil)
 	
 	// MARK: - Life Cycle
 	
 	/// Creates a monitor. Call `start()` to begin monitoring.
-	public init() {
-		dispatchSource.setEventHandler { [weak self] in
-			guard let self, dispatchSource.isCancelled == false else {
-				return
-			}
-			switch dispatchSource.data {
-			case .normal:
-				print("MemoryPressureMonitor: Normal")
-			case .warning:
-				print("MemoryPressureMonitor: Low memory warning")
-			case .critical:
-				print("MemoryPressureMonitor: Critical memory warning")
-			default:
-				print("MemoryPressureMonitor: Unknown Event")
-			}
-		}
-	}
+	public init() {}
 	
 	deinit {
-		dispatchSource.cancel()
+		stop()
 	}
 	
 }
@@ -47,14 +33,60 @@ public final class MemoryPressureMonitor: Sendable {
 
 public extension MemoryPressureMonitor {
 	
-	/// Starts monitoring the memory pressure events.
-	func start() {
-		dispatchSource.activate()
+	/// A Boolean value indicating whether the monitor is started.
+	var isMonitoring: Bool {
+		dispatchSource.withLock { dispatchSource in
+			dispatchSource != nil
+		}
 	}
 	
-	/// Stops monitoring the memory pressure events.
+	/// Starts monitoring the memory pressure events. Does nothing if the monitor is already started.
+	func start() {
+		dispatchSource.withLock { dispatchSource in
+			guard dispatchSource == nil else {
+				return
+			}
+			let source: DispatchSourceMemoryPressure = DispatchSource.makeMemoryPressureSource(
+				eventMask: .all
+			)
+			// The handler retains the source until it is cancelled in `stop()`.
+			source.setEventHandler {
+				guard !source.isCancelled else {
+					return
+				}
+				Self.log(source.data)
+			}
+			source.activate()
+			dispatchSource = source
+		}
+	}
+	
+	/// Stops monitoring the memory pressure events. Does nothing if the monitor is not started.
 	func stop() {
-		dispatchSource.cancel()
+		dispatchSource.withLock { dispatchSource in
+			dispatchSource?.cancel()
+			dispatchSource = nil
+		}
+	}
+	
+}
+
+// MARK: - Log
+
+private extension MemoryPressureMonitor {
+	
+	/// Prints the description of the memory pressure event.
+	static func log(_ event: DispatchSource.MemoryPressureEvent) {
+		switch event {
+		case .normal:
+			print("MemoryPressureMonitor: Normal")
+		case .warning:
+			print("MemoryPressureMonitor: Low memory warning")
+		case .critical:
+			print("MemoryPressureMonitor: Critical memory warning")
+		default:
+			print("MemoryPressureMonitor: Unknown Event")
+		}
 	}
 	
 }

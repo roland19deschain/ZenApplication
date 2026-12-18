@@ -27,6 +27,27 @@ final class ToolsTests: XCTestCase {
 		XCTAssertGreaterThanOrEqual(average, 0)
 	}
 	
+	// MARK: - MemoryPressureMonitor
+	
+	func testMemoryPressureMonitorReleasedWithoutStart() {
+		// Releasing a monitor that was never started used to crash: an inactive dispatch source was released.
+		var monitor: MemoryPressureMonitor? = MemoryPressureMonitor()
+		XCTAssertEqual(monitor?.isMonitoring, false)
+		monitor = nil
+		XCTAssertNil(monitor)
+	}
+	
+	func testMemoryPressureMonitorRestarts() {
+		let monitor: MemoryPressureMonitor = MemoryPressureMonitor()
+		monitor.start()
+		monitor.start()
+		XCTAssertTrue(monitor.isMonitoring)
+		monitor.stop()
+		XCTAssertFalse(monitor.isMonitoring)
+		monitor.start()
+		XCTAssertTrue(monitor.isMonitoring)
+	}
+	
 	// MARK: - Dispatcher
 	
 	func testDispatcherExecutesTokenOnce() {
