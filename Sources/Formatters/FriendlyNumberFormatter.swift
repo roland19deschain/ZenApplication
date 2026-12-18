@@ -18,7 +18,7 @@ public struct FriendlyNumberFormatter: Sendable, Equatable, Hashable {
 	// MARK: - Nested Types
 	
 	/// A power of one thousand and its suffix.
-	private struct Unit: Sendable {
+	private struct Unit: Sendable, Equatable, Hashable {
 		let divider: UInt64
 		let suffix: String
 	}
@@ -26,7 +26,7 @@ public struct FriendlyNumberFormatter: Sendable, Equatable, Hashable {
 	// MARK: - Stored Properties / Values
 	
 	/// The units in ascending order.
-	private static let units: [Unit] = [
+	private let units: [Unit] = [
 		Unit(divider: 1_000, suffix: "K"),
 		Unit(divider: 1_000_000, suffix: "M"),
 		Unit(divider: 1_000_000_000, suffix: "G"),
@@ -53,24 +53,24 @@ public extension FriendlyNumberFormatter {
 	///   otherwise the number divided by a power of one thousand followed by a suffix.
 	func string(from number: CLongLong) -> String {
 		// The magnitude of `CLongLong.min` does not fit into `CLongLong`, but fits into `UInt64`.
-		let magnitude: UInt64 = number.magnitude
-		guard var index: Int = Self.units.lastIndex(where: { magnitude >= $0.divider }) else {
+		let magnitude = number.magnitude
+		guard var index = units.lastIndex(where: { magnitude >= $0.divider }) else {
 			return "\(number)"
 		}
-		var text: String = Self.text(
+		var text = self.text(
 			magnitude: magnitude,
-			divider: Self.units[index].divider
+			divider: units[index].divider
 		)
 		// Rounding can reach the next unit: 999_999 is "1000.0" thousands, which is "1.0" million.
-		if text == "1000.0", Self.units.indices.contains(index + 1) {
+		if text == "1000.0", units.indices.contains(index + 1) {
 			index += 1
-			text = Self.text(
+			text = self.text(
 				magnitude: magnitude,
-				divider: Self.units[index].divider
+				divider: units[index].divider
 			)
 		}
 		let sign: String = number < 0 ? "-" : ""
-		return sign + text + " " + Self.units[index].suffix
+		return sign + text + " " + units[index].suffix
 	}
 	
 }
@@ -80,7 +80,7 @@ public extension FriendlyNumberFormatter {
 private extension FriendlyNumberFormatter {
 	
 	/// Returns the quotient of the given numbers rounded to one decimal place.
-	static func text(
+	func text(
 		magnitude: UInt64,
 		divider: UInt64
 	) -> String {

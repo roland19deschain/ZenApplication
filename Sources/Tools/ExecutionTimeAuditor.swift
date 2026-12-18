@@ -63,7 +63,7 @@ private extension ExecutionTimeAuditor {
 		_ closure: () -> Void,
 		reducePrinting: Bool
 	) -> TimeInterval {
-		let duration: Duration = ContinuousClock().measure(closure)
+		let duration = ContinuousClock().measure(closure)
 		let executionTime: TimeInterval = TimeInterval(duration.components.seconds)
 		+ TimeInterval(duration.components.attoseconds) / 1e18
 		if !reducePrinting {

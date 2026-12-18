@@ -12,11 +12,11 @@ struct LocalFilePathBuilder: Sendable, Equatable {
 	/// - Parameter raw: The path to normalize.
 	/// - Returns: The normalized relative path.
 	func normalizedPath(from raw: String) -> String {
-		var string: String = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+		var string = raw.trimmingCharacters(in: .whitespacesAndNewlines)
 		// Strip file:// if someone passes URL.absoluteString by mistake
 		if string.hasPrefix("file://") {
 			// Convert to URL then take path (best-effort)
-			if let url: URL = URL(string: string) {
+			if let url = URL(string: string) {
 				string = url.path
 			}
 		}

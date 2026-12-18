@@ -104,7 +104,7 @@ public extension LocalFilePath {
 	) throws -> URL {
 		switch root {
 		case .bundle:
-			guard let url: URL = bundle.url(
+			guard let url = bundle.url(
 				forResource: relativePath,
 				withExtension: nil
 			) else {
@@ -168,14 +168,14 @@ public extension LocalFilePath {
 	/// - Throws: `LocalFilePathError.invalidFormat` if the string does not contain a colon,
 	///   or `LocalFilePathError.unknownRoot` if the root is not one of the `Root` cases.
 	init(persistedString: String) throws {
-		guard let colon: String.Index = persistedString.firstIndex(of: ":") else {
+		guard let colon = persistedString.firstIndex(of: ":") else {
 			throw LocalFilePathError.invalidFormat(persistedString)
 		}
-		let rootPart: String = String(persistedString[..<colon])
-		let pathPart: String = String(
+		let rootPart = String(persistedString[..<colon])
+		let pathPart = String(
 			persistedString[persistedString.index(after: colon)...]
 		)
-		guard let root: Root = Root(rawValue: rootPart) else {
+		guard let root = Root(rawValue: rootPart) else {
 			throw LocalFilePathError.unknownRoot(rootPart)
 		}
 		self.root = root
@@ -205,11 +205,11 @@ public extension LocalFilePath {
 				guard !self.isEmpty else {
 					return false
 				}
-				guard let url: URL = try? self.url else {
+				guard let url = try? self.url else {
 					return false
 				}
 				var isDirectory: ObjCBool = false
-				let exists: Bool = FileManager.default.fileExists(
+				let exists = FileManager.default.fileExists(
 					atPath: url.path,
 					isDirectory: &isDirectory
 				)
@@ -240,7 +240,7 @@ extension LocalFilePath {
 	/// Creates a reference by decoding it, normalizing the relative path the same way
 	/// as in `init(root:relativePath:)`, so decoded data cannot point outside the root directory.
 	public init(from decoder: Decoder) throws {
-		let container: KeyedDecodingContainer<CodingKeys> = try decoder.container(keyedBy: CodingKeys.self)
+		let container = try decoder.container(keyedBy: CodingKeys.self)
 		self.init(
 			root: try container.decode(Root.self, forKey: .root),
 			relativePath: try container.decode(String.self, forKey: .relativePath)

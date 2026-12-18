@@ -38,8 +38,8 @@ public struct ApplicationVersionComparator: Sendable, Equatable, Hashable {
 		_ lhsVersion: String,
 		_ rhsVersion: String
 	) -> ComparisonResult {
-		let lhsVersionComponents: [VersionComponent] = lhsVersion.versionComponents
-		let rhsVersionComponents: [VersionComponent] = rhsVersion.versionComponents
+		let lhsVersionComponents = lhsVersion.versionComponents
+		let rhsVersionComponents = rhsVersion.versionComponents
 		let count: Int = max(
 			lhsVersionComponents.count,
 			rhsVersionComponents.count
@@ -152,7 +152,7 @@ private extension Character {
 	
 	/// A Boolean value indicating whether the character is a single ASCII digit from `0` to `9`.
 	var isASCIIDigit: Bool {
-		guard let unicodeScalar: Unicode.Scalar = unicodeScalars.first else {
+		guard let unicodeScalar = unicodeScalars.first else {
 			return false
 		}
 		return unicodeScalars.dropFirst().isEmpty

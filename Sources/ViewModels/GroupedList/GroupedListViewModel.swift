@@ -124,7 +124,7 @@ SectionModel.ItemModel: Equatable {
 	) -> IndexPath? {
 		for sectionIndex in 0..<sections.count {
 			guard
-				let itemIndex: Int = sections[sectionIndex].items.firstIndex(of: itemModel)
+				let itemIndex = sections[sectionIndex].items.firstIndex(of: itemModel)
 			else {
 				continue
 			}
@@ -142,7 +142,7 @@ SectionModel.ItemModel: Equatable {
 	) -> IndexPath? {
 		for sectionIndex in 0..<sections.count {
 			guard
-				let itemIndex: Int = sections[sectionIndex].items.firstIndex(where: predicate)
+				let itemIndex = sections[sectionIndex].items.firstIndex(where: predicate)
 			else {
 				continue
 			}
@@ -158,7 +158,7 @@ SectionModel.ItemModel: Equatable {
 extension GroupedListViewModel: Sequence {
 	
 	public func makeIterator() -> AnyIterator<SectionModel> {
-		var iterator: IndexingIterator<[SectionModel]> = sections.makeIterator()
+		var iterator = sections.makeIterator()
 		return AnyIterator {
 			iterator.next()
 		}

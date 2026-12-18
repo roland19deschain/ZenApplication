@@ -35,9 +35,9 @@ final class AsyncOperationTests: XCTestCase {
 	// MARK: - Tests
 	
 	func testOperationFinishesWithValue() {
-		let progressExpectation: XCTestExpectation = expectation(description: "progress")
-		let completionExpectation: XCTestExpectation = expectation(description: "completion")
-		let operation: ValueOperation = ValueOperation(
+		let progressExpectation = expectation(description: "progress")
+		let completionExpectation = expectation(description: "completion")
+		let operation = ValueOperation(
 			progressHandler: { progress in
 				XCTAssertEqual(progress, 0.5)
 				progressExpectation.fulfill()
@@ -47,7 +47,7 @@ final class AsyncOperationTests: XCTestCase {
 				completionExpectation.fulfill()
 			}
 		)
-		let queue: OperationQueue = OperationQueue()
+		let queue = OperationQueue()
 		queue.addOperation(operation)
 		wait(for: [progressExpectation, completionExpectation], timeout: 5)
 		queue.waitUntilAllOperationsAreFinished()
@@ -56,8 +56,8 @@ final class AsyncOperationTests: XCTestCase {
 	}
 	
 	func testCancelledOperationFinishesWithError() {
-		let completionExpectation: XCTestExpectation = expectation(description: "completion")
-		let operation: ValueOperation = ValueOperation { result in
+		let completionExpectation = expectation(description: "completion")
+		let operation = ValueOperation { result in
 			guard case .failure(let error) = result else {
 				return XCTFail("The operation must fail")
 			}
@@ -65,7 +65,7 @@ final class AsyncOperationTests: XCTestCase {
 			completionExpectation.fulfill()
 		}
 		operation.cancel()
-		let queue: OperationQueue = OperationQueue()
+		let queue = OperationQueue()
 		queue.addOperation(operation)
 		wait(for: [completionExpectation], timeout: 5)
 		queue.waitUntilAllOperationsAreFinished()
@@ -75,9 +75,9 @@ final class AsyncOperationTests: XCTestCase {
 	func testRacingFinishCallsCompletionOnce() {
 		// The check of the state and the transition to `finished` used to be separate steps,
 		// so concurrent `finish(_:)` and `cancel()` both called the completion handler.
-		let responseQueue: DispatchQueue = DispatchQueue(label: "AsyncOperationTests.response")
-		let counter: CompletionCounter = CompletionCounter()
-		let queue: OperationQueue = OperationQueue()
+		let responseQueue = DispatchQueue(label: "AsyncOperationTests.response")
+		let counter = CompletionCounter()
+		let queue = OperationQueue()
 		let operations: [RacingOperation] = (0..<200).map { _ in
 			RacingOperation(responseQueue: responseQueue) { _ in
 				counter.increment()

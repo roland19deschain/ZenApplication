@@ -46,15 +46,16 @@ public extension MemoryPressureMonitor {
 			guard dispatchSource == nil else {
 				return
 			}
-			let source: DispatchSourceMemoryPressure = DispatchSource.makeMemoryPressureSource(
+			let source = DispatchSource.makeMemoryPressureSource(
 				eventMask: .all
 			)
+			let logger = MemoryPressureEventLogger()
 			// The handler retains the source until it is cancelled in `stop()`.
 			source.setEventHandler {
 				guard !source.isCancelled else {
 					return
 				}
-				Self.log(source.data)
+				logger.log(source.data)
 			}
 			source.activate()
 			dispatchSource = source
@@ -71,12 +72,13 @@ public extension MemoryPressureMonitor {
 	
 }
 
-// MARK: - Log
+// MARK: - MemoryPressureEventLogger
 
-private extension MemoryPressureMonitor {
+/// Prints the descriptions of memory pressure events.
+private struct MemoryPressureEventLogger: Sendable {
 	
 	/// Prints the description of the memory pressure event.
-	static func log(_ event: DispatchSource.MemoryPressureEvent) {
+	func log(_ event: DispatchSource.MemoryPressureEvent) {
 		switch event {
 		case .normal:
 			print("MemoryPressureMonitor: Normal")

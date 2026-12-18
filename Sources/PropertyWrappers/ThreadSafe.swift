@@ -91,7 +91,7 @@ private extension ThreadSafe {
 		// MARK: - Stored Properties
 		
 		private var value: T
-		private let lock: NSRecursiveLock = NSRecursiveLock()
+		private let lock = NSRecursiveLock()
 		
 		// MARK: - Life Cycle
 		

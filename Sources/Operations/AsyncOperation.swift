@@ -45,7 +45,7 @@ open class AsyncOperation<Value: Sendable, Progress: Sendable>: Operation, @unch
 			}
 		}
 		set {
-			let oldValue: State = state
+			let oldValue = state
 			willChangeValue(forKey: state.rawValue)
 			willChangeValue(forKey: newValue.rawValue)
 			stateQueue.sync(flags: .barrier) {
@@ -85,7 +85,10 @@ open class AsyncOperation<Value: Sendable, Progress: Sendable>: Operation, @unch
 		progressHandler: ((Progress) -> Void)? = nil,
 		completionHandler: @escaping (Result<Value, Error>) -> Void
 	) {
-		self.stateQueue = Self.makeStateQueue()
+		self.stateQueue = DispatchQueue(
+			label: String(describing: Self.self) + "StateQueue",
+			attributes: .concurrent
+		)
 		self.responseQueue = responseQueue
 		
 		self.progressHandler = progressHandler
@@ -106,19 +109,14 @@ open class AsyncOperation<Value: Sendable, Progress: Sendable>: Operation, @unch
 		progressHandler: ((Progress) -> Void)? = nil,
 		completionHandler: @escaping (Result<Value, Error>) -> Void
 	) {
-		self.stateQueue = Self.makeStateQueue()
+		self.stateQueue = DispatchQueue(
+			label: String(describing: Self.self) + "StateQueue",
+			attributes: .concurrent
+		)
 		self.responseQueue = responceQueue
 		
 		self.progressHandler = progressHandler
 		self.completionHandler = completionHandler
-	}
-	
-	/// Returns the concurrent queue that protects the state.
-	private static func makeStateQueue() -> DispatchQueue {
-		DispatchQueue(
-			label: String(describing: Self.self) + "StateQueue",
-			attributes: .concurrent
-		)
 	}
 	
 	// MARK: - Overriding

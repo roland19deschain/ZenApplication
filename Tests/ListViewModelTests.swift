@@ -56,7 +56,7 @@ final class ListViewModelTests: XCTestCase {
 	}
 	
 	func testGroupedListViewModelIntrospection() {
-		let bob: Section = Section(title: "B", items: ["Bob"])
+		let bob = Section(title: "B", items: ["Bob"])
 		let model: GroupedListViewModel<Section> = [
 			Section(title: "A", items: ["Alice", "Anna"]),
 			bob

@@ -19,7 +19,7 @@ public struct ApplicationNavigator: Sendable, Equatable, Hashable {
 	
 	/// Opens the settings of the application in the Settings app.
 	@MainActor public func openApplicationSettings() {
-		guard let url: URL = URL(string: UIApplication.openSettingsURLString) else {
+		guard let url = URL(string: UIApplication.openSettingsURLString) else {
 			return
 		}
 		UIApplication.shared.open(url)

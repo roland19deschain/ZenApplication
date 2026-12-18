@@ -23,7 +23,7 @@ final class PropertyWrappersTests: XCTestCase {
 	func testThreadSafeCopiesShareValue() {
 		@ThreadSafe var value: Int = 1
 		// A copy used to get its own value but share the lock of the original.
-		let copy: ThreadSafe<Int> = _value
+		let copy = _value
 		copy.wrappedValue = 5
 		XCTAssertEqual(value, 5)
 		$value.mutate { $0 += 1 }
@@ -31,7 +31,7 @@ final class PropertyWrappersTests: XCTestCase {
 	}
 	
 	func testThreadSafeConcurrentMutations() {
-		let counter: ThreadSafe<Int> = ThreadSafe(wrappedValue: 0)
+		let counter = ThreadSafe(wrappedValue: 0)
 		DispatchQueue.concurrentPerform(iterations: 1_000) { _ in
 			counter.mutate { $0 += 1 }
 		}
@@ -49,7 +49,7 @@ final class PropertyWrappersTests: XCTestCase {
 		XCTAssertEqual(value, 1)
 		XCTAssertTrue($value.isDefault)
 		var received: [Int] = []
-		let cancellable: AnyCancellable = $value.publisher.sink { received.append($0) }
+		let cancellable = $value.publisher.sink { received.append($0) }
 		value = 5
 		XCTAssertEqual(value, 5)
 		XCTAssertFalse($value.isDefault)
@@ -79,7 +79,7 @@ final class PropertyWrappersTests: XCTestCase {
 		}
 		@UserDefaultsStorage(key: key) var value: Int? = 5
 		var received: [Int?] = []
-		let cancellable: AnyCancellable = $value.publisher.sink { received.append($0) }
+		let cancellable = $value.publisher.sink { received.append($0) }
 		// The default value used to be lost: a missing object was cast to `Int?` as `nil`.
 		XCTAssertEqual(value, 5)
 		value = 7

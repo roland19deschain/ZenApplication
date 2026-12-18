@@ -15,7 +15,7 @@ public struct Dispatcher: Sendable, Equatable {
 	
 	// MARK: - Stored Properties
 	
-	private static let storage: Storage = Storage()
+	private static let storage = Storage()
 	
 	// MARK: - Dispatch
 	
@@ -74,7 +74,7 @@ private extension Dispatcher {
 		
 		private var objects: [Weak<AnyObject>] = []
 		private var tokens: Set<String> = []
-		private let lock: NSLock = NSLock()
+		private let lock = NSLock()
 		
 		// MARK: - Dispatch
 		

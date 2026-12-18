@@ -29,7 +29,7 @@ Sources/
   Models/               ApplicationError, PresentationStyle, FeedbackEmailModel, UserType
   Navigation/           ApplicationNavigator (UIKit: iOS, tvOS, visionOS only)
   Operations/           AsyncOperation<Value, Progress>
-  PropertyWrappers/     @ThreadSafe, @UserDefaultsStorage
+  PropertyWrappers/     @ThreadSafe, @UserDefaultsStorage, internal UserDefaultsValueReader
   Tools/                ExecutionTimeAuditor, MemoryPressureMonitor, FrameTracker (UIKit: iOS, tvOS, visionOS only)
   ViewModels/           ListViewModel, GroupedListViewModel, GroupedListSectionProtocol
 Tests/                  XCTest target, one file per area
@@ -61,8 +61,15 @@ After code changes, build and run the tests to verify them; the build must stay 
 - Blank lines keep the Xcode indentation: inside `{ ... }` a blank line consists of as many tabs as there are
   enclosing braces (one inside a type or an extension, two inside its method). Blank lines at the top level stay empty.
   Never strip this whitespace.
-- Annotate the type of local constants and variables explicitly (`let url: URL = try file.url`,
-  `var average: TimeInterval = 0`) to keep type checking fast, especially for subscripts and arithmetic expressions.
+- Annotate the type of a local constant or variable when the compiler has to infer it from a non-trivial
+  expression: arithmetic, `??`, ternary operators, collection literals, chains of closures
+  (`let elapsedTime: TimeInterval = floor((currentTime - lastCheckTime) * 10_000) / 10`).
+  Do not annotate when the type is obvious: initializer calls, properties and methods with a known result type,
+  casts and optional bindings of them (`let start = Date()`, `guard let url = bundle.url(...)`).
+- Avoid `static` stored properties and helper methods: keep constants and logic in instance properties and methods,
+  or in a separate helper type whose instance does the work (`LocalFilePathBuilder().normalizedPath(from:)`,
+  `UserDefaultsValueReader<T>().value(forKey:in:)`). Static convenience constructors such as `static var empty: Self`
+  are fine; `Dispatcher` keeps a private static storage because its public API is static.
 - Public extensions are declared as `public extension Type { ... }` with a blank line
   after the opening brace and before the closing brace.
 - Long calls are split one argument per line (see existing files).

@@ -6,7 +6,7 @@ final class ToolsTests: XCTestCase {
 	// MARK: - FriendlyNumberFormatter
 	
 	func testFriendlyNumberFormatter() {
-		let formatter: FriendlyNumberFormatter = FriendlyNumberFormatter()
+		let formatter = FriendlyNumberFormatter()
 		XCTAssertEqual(formatter.string(from: 0), "0")
 		XCTAssertEqual(formatter.string(from: 950), "950")
 		XCTAssertEqual(formatter.string(from: 1_000), "1.0 K")
@@ -18,7 +18,7 @@ final class ToolsTests: XCTestCase {
 	
 	func testFriendlyNumberFormatterRoundsToNextUnit() {
 		// Rounding used to produce "1000.0 K" instead of "1.0 M".
-		let formatter: FriendlyNumberFormatter = FriendlyNumberFormatter()
+		let formatter = FriendlyNumberFormatter()
 		XCTAssertEqual(formatter.string(from: 999), "999")
 		XCTAssertEqual(formatter.string(from: 999_949), "999.9 K")
 		XCTAssertEqual(formatter.string(from: 999_999), "1.0 M")
@@ -28,7 +28,7 @@ final class ToolsTests: XCTestCase {
 	
 	func testFriendlyNumberFormatterOfNegativeNumbers() {
 		// Negative numbers used to be returned as is.
-		let formatter: FriendlyNumberFormatter = FriendlyNumberFormatter()
+		let formatter = FriendlyNumberFormatter()
 		XCTAssertEqual(formatter.string(from: -950), "-950")
 		XCTAssertEqual(formatter.string(from: -1_500), "-1.5 K")
 		XCTAssertEqual(formatter.string(from: -2_300_000), "-2.3 M")
@@ -38,8 +38,8 @@ final class ToolsTests: XCTestCase {
 	// MARK: - ExecutionTimeAuditor
 	
 	func testExecutionTimeAuditorRunsClosure() {
-		var calls: Int = 0
-		let average: TimeInterval = ExecutionTimeAuditor().evaluate(iterations: 3) {
+		var calls = 0
+		let average = ExecutionTimeAuditor().evaluate(iterations: 3) {
 			calls += 1
 		}
 		XCTAssertEqual(calls, 3)
@@ -48,14 +48,14 @@ final class ToolsTests: XCTestCase {
 	
 	func testExecutionTimeAuditorWithoutIterations() {
 		// A negative number of iterations used to crash on an invalid range, zero returned `NaN`.
-		var calls: Int = 0
+		var calls = 0
 		XCTAssertEqual(ExecutionTimeAuditor().evaluate(iterations: 0) { calls += 1 }, 0)
 		XCTAssertEqual(ExecutionTimeAuditor().evaluate(iterations: -1) { calls += 1 }, 0)
 		XCTAssertEqual(calls, 0)
 	}
 	
 	func testExecutionTimeAuditorMeasuresDuration() {
-		let average: TimeInterval = ExecutionTimeAuditor().evaluate {
+		let average = ExecutionTimeAuditor().evaluate {
 			Thread.sleep(forTimeInterval: 0.05)
 		}
 		XCTAssertGreaterThanOrEqual(average, 0.05)
@@ -69,7 +69,7 @@ final class ToolsTests: XCTestCase {
 		// The display link used to retain the tracker, so a started tracker was never released.
 		weak var weakTracker: FrameTracker?
 		do {
-			let tracker: FrameTracker = FrameTracker()
+			let tracker = FrameTracker()
 			tracker.start()
 			XCTAssertTrue(tracker.isTracking)
 			weakTracker = tracker
@@ -78,7 +78,7 @@ final class ToolsTests: XCTestCase {
 	}
 	
 	@MainActor func testFrameTrackerRestarts() {
-		let tracker: FrameTracker = FrameTracker()
+		let tracker = FrameTracker()
 		tracker.start()
 		tracker.stop()
 		XCTAssertFalse(tracker.isTracking)
@@ -100,7 +100,7 @@ final class ToolsTests: XCTestCase {
 	}
 	
 	func testMemoryPressureMonitorRestarts() {
-		let monitor: MemoryPressureMonitor = MemoryPressureMonitor()
+		let monitor = MemoryPressureMonitor()
 		monitor.start()
 		monitor.start()
 		XCTAssertTrue(monitor.isMonitoring)
@@ -113,17 +113,17 @@ final class ToolsTests: XCTestCase {
 	// MARK: - Dispatcher
 	
 	func testDispatcherExecutesTokenOnce() {
-		let token: String = UUID().uuidString
-		var calls: Int = 0
+		let token = UUID().uuidString
+		var calls = 0
 		Dispatcher.executeOnce(token: token) { calls += 1 }
 		Dispatcher.executeOnce(token: token) { calls += 1 }
 		XCTAssertEqual(calls, 1)
 	}
 	
 	func testDispatcherExecutesOncePerObject() {
-		let first: NSObject = NSObject()
-		let second: NSObject = NSObject()
-		var calls: Int = 0
+		let first = NSObject()
+		let second = NSObject()
+		var calls = 0
 		Dispatcher.executeOnce(for: first) { calls += 1 }
 		Dispatcher.executeOnce(for: first) { calls += 1 }
 		Dispatcher.executeOnce(for: second) { calls += 1 }
@@ -131,8 +131,8 @@ final class ToolsTests: XCTestCase {
 	}
 	
 	func testDispatcherIsThreadSafe() {
-		let token: String = UUID().uuidString
-		let counter: ThreadSafeCounter = ThreadSafeCounter()
+		let token = UUID().uuidString
+		let counter = ThreadSafeCounter()
 		DispatchQueue.concurrentPerform(iterations: 100) { _ in
 			Dispatcher.executeOnce(token: token) {
 				counter.increment()
@@ -153,7 +153,7 @@ final class ToolsTests: XCTestCase {
 		XCTAssertEqual(ApplicationError.invalidURL("a"), .invalidURL("a"))
 		XCTAssertNotEqual(ApplicationError.invalidURL("a"), .invalidURL("b"))
 		XCTAssertNotEqual(ApplicationError.objectNotFound, .incorrectData)
-		let email: FeedbackEmailModel = FeedbackEmailModel(address: "support@example.com", subject: "Feedback")
+		let email = FeedbackEmailModel(address: "support@example.com", subject: "Feedback")
 		XCTAssertEqual(email.address, "support@example.com")
 		XCTAssertEqual(email.subject, "Feedback")
 		XCTAssertNil(email.body)

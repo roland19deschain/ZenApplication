@@ -51,7 +51,7 @@ public extension FrameTracker {
 		guard link == nil else {
 			return
 		}
-		let link: CADisplayLink = CADisplayLink(
+		let link = CADisplayLink(
 			target: DisplayLinkTarget(tracker: self),
 			selector: #selector(DisplayLinkTarget.update(link:))
 		)

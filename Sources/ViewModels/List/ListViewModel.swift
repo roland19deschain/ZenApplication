@@ -86,7 +86,7 @@ public extension ListViewModel {
 extension ListViewModel: Sequence {
 	
 	public func makeIterator() -> AnyIterator<ItemModel> {
-		var iterator: IndexingIterator<[ItemModel]> = items.makeIterator()
+		var iterator = items.makeIterator()
 		return AnyIterator {
 			iterator.next()
 		}

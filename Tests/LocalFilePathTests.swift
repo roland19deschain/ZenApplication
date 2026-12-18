@@ -22,15 +22,15 @@ final class LocalFilePathTests: XCTestCase {
 	
 	func testAssignedRelativePathIsNormalized() {
 		// The setter used to store the path as is, so it could point outside the root directory.
-		var file: LocalFilePath = LocalFilePath(root: .documents, relativePath: "notes.txt")
+		var file = LocalFilePath(root: .documents, relativePath: "notes.txt")
 		file.relativePath = "../../Library/Preferences/secret.plist"
 		XCTAssertEqual(file.relativePath, "Library/Preferences/secret.plist")
 	}
 	
 	func testDecodedRelativePathIsNormalized() throws {
 		// The synthesized decoder used to bypass the normalization.
-		let json: Data = Data(#"{"root":"documents","relativePath":"../../etc/passwd"}"#.utf8)
-		let file: LocalFilePath = try JSONDecoder().decode(LocalFilePath.self, from: json)
+		let json = Data(#"{"root":"documents","relativePath":"../../etc/passwd"}"#.utf8)
+		let file = try JSONDecoder().decode(LocalFilePath.self, from: json)
 		XCTAssertEqual(file.relativePath, "etc/passwd")
 		XCTAssertEqual(file.root, .documents)
 	}
@@ -38,7 +38,7 @@ final class LocalFilePathTests: XCTestCase {
 	// MARK: - Persistence
 	
 	func testPersistedStringRoundTrip() throws {
-		let file: LocalFilePath = LocalFilePath(root: .applicationSupport, relativePath: "db/main.sqlite")
+		let file = LocalFilePath(root: .applicationSupport, relativePath: "db/main.sqlite")
 		XCTAssertEqual(file.persistedString, "applicationSupport:db/main.sqlite")
 		XCTAssertEqual(try LocalFilePath(persistedString: file.persistedString), file)
 	}
@@ -53,22 +53,22 @@ final class LocalFilePathTests: XCTestCase {
 	}
 	
 	func testCodableRoundTrip() throws {
-		let file: LocalFilePath = LocalFilePath(root: .documents, relativePath: "images/abc.png")
-		let data: Data = try JSONEncoder().encode(file)
+		let file = LocalFilePath(root: .documents, relativePath: "images/abc.png")
+		let data = try JSONEncoder().encode(file)
 		XCTAssertEqual(try JSONDecoder().decode(LocalFilePath.self, from: data), file)
 	}
 	
 	// MARK: - URL
 	
 	func testURLOfSandboxDirectory() throws {
-		let file: LocalFilePath = LocalFilePath(root: .caches, relativePath: "images/abc.png")
-		let url: URL = try file.url
+		let file = LocalFilePath(root: .caches, relativePath: "images/abc.png")
+		let url = try file.url
 		XCTAssertTrue(url.path.hasSuffix("/images/abc.png"))
 		XCTAssertTrue(url.isFileURL)
 	}
 	
 	func testURLOfMissingBundleResourceThrows() {
-		let file: LocalFilePath = LocalFilePath(root: .bundle, relativePath: "missing.json")
+		let file = LocalFilePath(root: .bundle, relativePath: "missing.json")
 		XCTAssertThrowsError(try file.url) { error in
 			XCTAssertEqual(error as? LocalFilePathError, .bundleResourceNotFound("missing.json"))
 		}
@@ -78,10 +78,10 @@ final class LocalFilePathTests: XCTestCase {
 	
 	func testEmptyAndFileExists() async {
 		XCTAssertTrue(LocalFilePath.empty.isEmpty)
-		let emptyExists: Bool = await LocalFilePath.empty.fileExists
+		let emptyExists = await LocalFilePath.empty.fileExists
 		XCTAssertFalse(emptyExists)
-		let missing: LocalFilePath = LocalFilePath(root: .caches, relativePath: UUID().uuidString)
-		let missingExists: Bool = await missing.fileExists
+		let missing = LocalFilePath(root: .caches, relativePath: UUID().uuidString)
+		let missingExists = await missing.fileExists
 		XCTAssertFalse(missingExists)
 	}
 	

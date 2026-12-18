@@ -49,7 +49,8 @@ import ZenSwift
 	private let defaultValue: T
 	private let subject: CurrentValueSubject<T, Never>
 	private let storage: UserDefaults
-	private let recursiveLock: NSRecursiveLock = NSRecursiveLock()
+	private let reader: UserDefaultsValueReader<T>
+	private let recursiveLock = NSRecursiveLock()
 	
 	// MARK: - Stored Properties / Wrapped Value
 	
@@ -60,16 +61,17 @@ import ZenSwift
 			defer {
 				recursiveLock.unlock()
 			}
-			return Self.storedValue(in: storage, forKey: key) ?? defaultValue
+			let value: T = reader.value(forKey: key, in: storage) ?? defaultValue
+			return value
 		}
 		set {
 			recursiveLock.lock()
-			if let optional: AnyOptional = newValue as? AnyOptional, optional.isNil {
+			if let optional = newValue as? AnyOptional, optional.isNil {
 				storage.removeObject(forKey: key)
 			} else {
 				storage.set(newValue, forKey: key)
 			}
-			let value: T = Self.storedValue(in: storage, forKey: key) ?? defaultValue
+			let value: T = reader.value(forKey: key, in: storage) ?? defaultValue
 			recursiveLock.unlock()
 			subject.send(value)
 		}
@@ -88,31 +90,12 @@ import ZenSwift
 	) {
 		self.defaultValue = wrappedValue
 		self.key = key
-		let storage: UserDefaults = UserDefaults.standard
+		let storage = UserDefaults.standard
+		let reader = UserDefaultsValueReader<T>()
+		let initialValue: T = reader.value(forKey: key, in: storage) ?? wrappedValue
 		self.storage = storage
-		self.subject = CurrentValueSubject(
-			Self.storedValue(in: storage, forKey: key) ?? wrappedValue
-		)
-	}
-	
-}
-
-// MARK: - Stored Value
-
-private extension UserDefaultsStorage {
-	
-	/// Returns the value stored for the key, or `nil` if the key is absent or the value has another type.
-	///
-	/// The absence of the key is checked before the cast: casting a missing object to an optional `T`
-	/// succeeds with `nil` and would hide the default value.
-	static func storedValue(
-		in storage: UserDefaults,
-		forKey key: String
-	) -> T? {
-		guard let object: Any = storage.object(forKey: key) else {
-			return nil
-		}
-		return object as? T
+		self.reader = reader
+		self.subject = CurrentValueSubject(initialValue)
 	}
 	
 }
