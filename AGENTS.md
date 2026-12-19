@@ -77,8 +77,9 @@ After code changes, build and run the tests to verify them; the build must stay 
 
 ### Public API
 - The library is consumed by other projects: **do not rename, remove or change signatures/behaviour
-  of public declarations** unless explicitly requested. Additive changes are fine; to fix a name,
-  add the new declaration and deprecate the old one with `@available(*, deprecated, renamed:)`.
+  of public declarations** unless explicitly requested. Additive changes are fine.
+- When a public declaration is renamed on request, remove the old name: do not keep it as a deprecated alias
+  (`@available(*, deprecated, renamed:)`) unless the maintainer explicitly asks for one.
 - Everything meant for consumers must be `public`.
 - Value types conform to `Sendable` and `Equatable` (and `Hashable` where it is natural) whenever possible;
   generic types conform conditionally (`where T: Sendable`).

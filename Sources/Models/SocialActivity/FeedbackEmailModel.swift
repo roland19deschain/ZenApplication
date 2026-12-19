@@ -38,34 +38,3 @@ public struct FeedbackEmailModel: Sendable, Equatable, Hashable {
 	}
 	
 }
-
-// MARK: - Deprecated
-
-public extension FeedbackEmailModel {
-	
-	/// The email address of the recipient.
-	@available(*, deprecated, renamed: "address")
-	var adress: String {
-		address
-	}
-	
-	/// Creates the data of a feedback email.
-	///
-	/// - Parameters:
-	///   - adress: The email address of the recipient.
-	///   - subject: The subject of the email.
-	///   - body: The body of the email.
-	@available(*, deprecated, renamed: "init(address:subject:body:)")
-	init(
-		adress: String,
-		subject: String? = nil,
-		body: String? = nil
-	) {
-		self.init(
-			address: adress,
-			subject: subject,
-			body: body
-		)
-	}
-	
-}

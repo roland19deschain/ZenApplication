@@ -95,30 +95,6 @@ open class AsyncOperation<Value: Sendable, Progress: Sendable>: Operation, @unch
 		self.completionHandler = completionHandler
 	}
 	
-	/// Creates an operation.
-	///
-	/// A designated initializer, so that subclasses can keep calling it until they move to the new spelling.
-	///
-	/// - Parameters:
-	///   - responceQueue: The queue the handlers are called on.
-	///   - progressHandler: The closure called with the progress passed to `notify(progress:)`.
-	///   - completionHandler: The closure called once with the result passed to `finish(_:)`.
-	@available(*, deprecated, renamed: "init(responseQueue:progressHandler:completionHandler:)")
-	public init(
-		responceQueue: DispatchQueue,
-		progressHandler: ((Progress) -> Void)? = nil,
-		completionHandler: @escaping (Result<Value, Error>) -> Void
-	) {
-		self.stateQueue = DispatchQueue(
-			label: String(describing: Self.self) + "StateQueue",
-			attributes: .concurrent
-		)
-		self.responseQueue = responceQueue
-		
-		self.progressHandler = progressHandler
-		self.completionHandler = completionHandler
-	}
-	
 	// MARK: - Overriding
 	
 	open override var isReady: Bool {
